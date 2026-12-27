@@ -1,9 +1,9 @@
-import textwrap
 import streamlit as st
 import tensorflow as tf
 import numpy as np
+import textwrap
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
 from pathlib import Path
 
 
@@ -12,7 +12,7 @@ from pathlib import Path
 # =========================================================
 
 st.set_page_config(
-    page_title="Brain Tumor MRI Classification",
+    page_title="NEUROSCAN AI",
     page_icon=None,
     layout="wide",
     initial_sidebar_state="expanded"
@@ -30,64 +30,101 @@ CLASS_NAMES = [
 ]
 
 MODEL_CNN_PATH = BASE_DIR / "model_brain_tumor.keras"
-MODEL_EFFICIENTNET_PATH = (
-    BASE_DIR / "model_efficientnetb0.keras"
-)
+MODEL_EFFICIENTNET_PATH = BASE_DIR / "model_efficientnetb0.keras"
 
+# Nilai berdasarkan hasil pengujian penelitian.
+# Pastikan kembali dengan hasil evaluasi akhir notebook.
 CNN_ACCURACY = 90.63
 EFFICIENTNET_ACCURACY = 78.75
 
+# Ambang penyaringan awal.
+# Nilai ini perlu dikalibrasi menggunakan data validasi.
+MIN_CONFIDENCE = 0.65
+MIN_PROBABILITY_MARGIN = 0.15
+
+MAX_UPLOAD_MB = 10
+MAX_IMAGE_PIXELS = 25_000_000
+MIN_IMAGE_SIDE = 64
+
 
 # =========================================================
-# PROFESSIONAL UI - NEUROSCAN AI
+# 2. DESAIN DAN TAMPILAN NEUROSCAN AI
 # =========================================================
 
-# Inline SVG icons: crisp, consistent, and independent of emoji fonts.
 ICON_PATHS = {
-    "settings": '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8L6.1 11l1.4-2.4 1.7.6a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.9Z"/>',
-    "layers": '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
-    "chart": '<path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/>',
-    "upload": '<path d="M12 16V4m-4 4 4-4 4 4"/><path d="M4 16v3h16v-3"/>',
-    "image": '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>',
+    "settings": (
+        '<circle cx="12" cy="12" r="3"/>'
+        '<path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6'
+        'a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8'
+        'a8 8 0 0 1-1.6-.9l-1.7.6-1.4-2.4'
+        ' 1.4-1.1a7 7 0 0 1 0-1.8L6.1 11l1.4-2.4'
+        ' 1.7.6a8 8 0 0 1 1.6-.9l.3-1.8h2.8'
+        'l.3 1.8a8 8 0 0 1 1.6.9l1.7-.6'
+        ' 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 1.9Z"/>'
+    ),
+    "layers": (
+        '<path d="m12 3 9 5-9 5-9-5 9-5Z"/>'
+        '<path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>'
+    ),
+    "chart": (
+        '<path d="M4 19V5M4 19h17"/>'
+        '<path d="m7 15 4-4 3 2 6-7"/>'
+    ),
+    "upload": (
+        '<path d="M12 16V4m-4 4 4-4 4 4"/>'
+        '<path d="M4 16v3h16v-3"/>'
+    ),
     "activity": '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
-    "brain": '<path d="M12 18V5a3 3 0 0 0-5.8-1A3.5 3.5 0 0 0 4 10a3.5 3.5 0 0 0 2 6.3A3 3 0 0 0 12 18Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1A3.5 3.5 0 0 1 20 10a3.5 3.5 0 0 1-2 6.3A3 3 0 0 1 12 18Z"/>',
-    "check": '<path d="m5 12 4 4L19 6"/>',
+    "brain": (
+        '<path d="M12 18V5a3 3 0 0 0-5.8-1'
+        'A3.5 3.5 0 0 0 4 10a3.5 3.5 0 0 0 2 6.3'
+        'A3 3 0 0 0 12 18Z"/>'
+        '<path d="M12 18V5a3 3 0 0 1 5.8-1'
+        'A3.5 3.5 0 0 1 20 10a3.5 3.5 0 0 1-2 6.3'
+        'A3 3 0 0 1 12 18Z"/>'
+    ),
+    "check": '<path d="m5 12 4 4L19 6"/>'
 }
 
 
-def render_html(html: str):
-    st.markdown(textwrap.dedent(html).strip(), unsafe_allow_html=True)
+def render_html(html):
+    st.markdown(
+        textwrap.dedent(html).strip(),
+        unsafe_allow_html=True
+    )
 
 
 def svg_icon(name, size=18, color="currentColor"):
     path = ICON_PATHS.get(name, ICON_PATHS["activity"])
+
     return (
-        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" '
-        f'fill="none" stroke="{color}" stroke-width="1.8" '
-        f'stroke-linecap="round" stroke-linejoin="round" '
-        f'aria-hidden="true" style="vertical-align:middle;flex:none">'
+        f'<svg width="{size}" height="{size}" '
+        f'viewBox="0 0 24 24" fill="none" '
+        f'stroke="{color}" stroke-width="1.8" '
+        f'stroke-linecap="round" stroke-linejoin="round">'
         f'{path}</svg>'
     )
 
 
 def section_heading(icon_name, title):
     render_html(
-        f'<div class="section-heading">{svg_icon(icon_name, 20, "#1686A2")}'
+        f'<div class="section-heading">'
+        f'{svg_icon(icon_name, 20, "#1686A2")}'
         f'<span>{title}</span></div>'
     )
 
 
 render_html("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import url(
+'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap'
+);
 
 :root {
     --navy: #0E2034;
-    --navy-mid: #153854;
     --blue: #167D9B;
     --cyan: #24B8C6;
     --bg: #F3F6FA;
-    --surface: #FFFFFF;
     --text: #1F3347;
     --muted: #5E7287;
     --border: #DCE5EE;
@@ -103,7 +140,7 @@ html, body, [class*="css"] {
 }
 
 [data-testid="stHeader"] {
-    background: rgba(243, 246, 250, 0.92);
+    background: rgba(243,246,250,.92);
     border-bottom: 1px solid var(--border);
 }
 
@@ -117,54 +154,26 @@ h1, h2, h3, h4 {
     font-family: 'Manrope', sans-serif !important;
     color: var(--navy) !important;
     font-weight: 700 !important;
-    letter-spacing: -0.02em;
 }
 
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0D1F33, #153854);
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(180deg,#0D1F33,#153854);
 }
 
 [data-testid="stSidebar"] * {
     color: #E2EBF3;
 }
 
-[data-testid="stSidebar"] hr {
-    border-color: rgba(255, 255, 255, 0.15);
-}
-
 .hero {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(
-        120deg,
-        #0D1F33,
-        #153854 65%,
-        #156278
-    );
+    background: linear-gradient(120deg,#0D1F33,#153854 65%,#156278);
     padding: 35px;
     border-radius: 18px;
     margin-bottom: 25px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 12px 26px rgba(13, 31, 51, 0.11);
-}
-
-.hero:after {
-    content: "";
-    position: absolute;
-    width: 260px;
-    height: 260px;
-    right: -85px;
-    top: -125px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 50%;
-    box-shadow: 0 0 0 28px rgba(255, 255, 255, 0.025),
-    0 0 0 58px rgba(255, 255, 255, 0.02);
-    pointer-events: none;
+    box-shadow: 0 12px 26px rgba(13,31,51,.11);
 }
 
 .hero h1 {
-    color: #FFFFFF !important;
+    color: white !important;
     font-size: 34px;
     font-weight: 800 !important;
     margin-bottom: 8px;
@@ -175,15 +184,14 @@ h1, h2, h3, h4 {
     font-size: 14px;
     line-height: 1.7;
     max-width: 720px;
-    margin: 0;
 }
 
 .hero-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: rgba(36, 184, 198, 0.15);
-    border: 1px solid rgba(36, 184, 198, 0.35);
+    background: rgba(36,184,198,.15);
+    border: 1px solid rgba(36,184,198,.35);
     border-radius: 30px;
     padding: 6px 13px;
     color: #B2F0F5;
@@ -193,31 +201,31 @@ h1, h2, h3, h4 {
     margin-bottom: 13px;
 }
 
-.status-ok {
-    display: inline-flex;
+.section-heading {
+    display: flex;
     align-items: center;
-    gap: 9px;
-    background: #E8F5F1;
-    border: 1px solid #B5DFD4;
-    color: #125B4D;
-    border-radius: 11px;
-    padding: 10px 15px;
-    font-size: 13.5px;
-    font-weight: 600;
-    margin-bottom: 8px;
+    gap: 11px;
+    color: #102A43;
+    font-family: 'Manrope',sans-serif;
+    font-size: 21px;
+    font-weight: 750;
+    margin: 1.35rem 0 1rem;
+}
+
+.arch-card, .result-panel, .prob-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 3px 12px rgba(13,31,51,.03);
 }
 
 .arch-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
     border-top: 3px solid var(--blue);
-    border-radius: 14px;
-    padding: 18px 20px;
-    box-shadow: 0 3px 12px rgba(13, 31, 51, 0.03);
 }
 
 .arch-title {
-    font-family: 'Manrope', sans-serif;
+    font-family: 'Manrope',sans-serif;
     font-weight: 700;
     font-size: 15px;
     color: var(--navy);
@@ -227,6 +235,7 @@ h1, h2, h3, h4 {
 .arch-row {
     display: flex;
     justify-content: space-between;
+    gap: 10px;
     font-size: 13px;
     padding: 6px 0;
     border-bottom: 1px solid #EDF2F7;
@@ -243,14 +252,14 @@ h1, h2, h3, h4 {
 .arch-val {
     color: var(--navy);
     font-weight: 600;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: monospace;
 }
 
 .model-heading {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 8px;
-    font-family: 'Manrope', sans-serif;
+    font-family: 'Manrope',sans-serif;
     font-size: 18px;
     font-weight: 700;
     color: var(--navy);
@@ -258,26 +267,24 @@ h1, h2, h3, h4 {
 }
 
 [data-testid="stMetric"] {
-    background: #FFFFFF;
+    background: white;
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 19px;
-    box-shadow: 0 3px 12px rgba(13, 31, 51, 0.03);
 }
 
 [data-testid="stMetricLabel"] {
     color: var(--muted) !important;
-    font-size: 13px !important;
 }
 
 [data-testid="stMetricValue"] {
     color: var(--navy) !important;
-    font-family: 'Manrope', sans-serif !important;
+    font-family: 'Manrope',sans-serif !important;
     font-weight: 800 !important;
 }
 
 [data-testid="stFileUploader"] {
-    background: #FFFFFF;
+    background: white;
     border: 1.5px dashed #8EC2D0;
     border-radius: 14px;
     padding: 16px;
@@ -286,28 +293,6 @@ h1, h2, h3, h4 {
 [data-testid="stFileUploaderDropzone"] {
     background: #F8FBFD !important;
     border-radius: 12px;
-    color: var(--text) !important;
-}
-
-[data-testid="stFileUploader"] button {
-    background: #FFFFFF !important;
-    color: var(--navy) !important;
-    border: 1px solid #C6D6E4 !important;
-    border-radius: 9px !important;
-    font-weight: 600 !important;
-}
-
-[data-testid="stFileUploader"] button:hover {
-    background: #E9F3F8 !important;
-    border-color: var(--blue) !important;
-    color: var(--blue) !important;
-}
-
-[data-testid="stSelectbox"] > div > div {
-    background: #FFFFFF;
-    color: var(--text);
-    border-radius: 10px;
-    border-color: var(--border);
 }
 
 .stButton > button {
@@ -324,13 +309,8 @@ h1, h2, h3, h4 {
 }
 
 .result-panel {
-    background: #FFFFFF;
-    border: 1px solid var(--border);
     border-left: 4px solid var(--cyan);
-    border-radius: 14px;
-    padding: 23px;
     margin-bottom: 14px;
-    box-shadow: 0 4px 16px rgba(13, 31, 51, 0.04);
 }
 
 .result-kicker {
@@ -339,62 +319,39 @@ h1, h2, h3, h4 {
     color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 1px;
-    margin: 0 0 4px 0;
 }
 
 .result-value {
     color: var(--blue) !important;
-    font-family: 'Manrope', sans-serif !important;
+    font-family: 'Manrope',sans-serif !important;
     font-size: 29px !important;
     font-weight: 800 !important;
-    margin: 0 0 6px 0 !important;
 }
 
 .prob-card {
-    background: #FFFFFF;
-    border: 1px solid var(--border);
-    border-radius: 12px;
     padding: 13px 16px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
 .prob-header {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 6px;
     font-size: 13px;
 }
 
 .prob-label {
     font-weight: 700;
     color: var(--navy);
-    letter-spacing: 0.03em;
 }
 
 .prob-pct {
     font-weight: 700;
     color: var(--blue);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: monospace;
 }
 
 [data-testid="stProgressBar"] > div > div {
-    background: linear-gradient(90deg, var(--blue), var(--cyan));
-}
-
-.stProgress > div > div > div > div {
-    border-radius: 20px;
-}
-
-[data-testid="stDataFrame"] {
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-hr {
-    border-color: var(--border);
-    margin: 22px 0;
+    background: linear-gradient(90deg,var(--blue),var(--cyan));
 }
 
 .footer {
@@ -407,81 +364,55 @@ hr {
     font-size: 12.5px;
     line-height: 1.8;
     padding: 26px 24px;
-    box-shadow: 0 3px 12px rgba(13, 31, 51, 0.03);
 }
 
-.footer h3 {
-    margin: 0 0 4px 0 !important;
-    font-size: 18px !important;
-}
-
-.section-heading {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    color: #102A43;
-    font-family: 'Manrope', sans-serif;
-    font-size: 21px;
-    font-weight: 750;
-    letter-spacing: -0.35px;
-    margin: 1.35rem 0 1rem;
-}
-
-.stCaption, [data-testid="stCaptionContainer"] {
-    color: #718399;
-}
-
-[data-testid="stAlert"] {
-    border-radius: 12px;
-}
-
-[data-testid="stImage"] img {
-    border-radius: 14px;
-    border: 1px solid var(--border);
-}
-
-@media (max-width: 768px) {
-    .block-container { padding: 1rem 1rem 2rem; }
-    .hero { padding: 25px 22px; }
-    .hero h1 { font-size: 28px; }
-    .section-heading { font-size: 18px; }
+@media(max-width:768px) {
+    .block-container {
+        padding: 1rem 1rem 2rem;
+    }
+    .hero {
+        padding: 25px 22px;
+    }
+    .hero h1 {
+        font-size: 28px;
+    }
+    .section-heading {
+        font-size: 18px;
+    }
 }
 </style>
 """)
 
 
 # =========================================================
-# 2. TAMPILAN DAN INFORMASI APLIKASI
+# 3. HEADER APLIKASI
 # =========================================================
 
 render_html(f"""
 <div class="hero">
     <div class="hero-badge">
         {svg_icon("activity", 14, "#B2F0F5")}
-        <span>CLINICAL AI PROTOTYPE</span>
+        <span>AI IMAGE CLASSIFICATION SYSTEM</span>
     </div>
     <h1>NEUROSCAN AI</h1>
     <p>
         Brain Tumor MRI Classification System.
         Sistem klasifikasi citra MRI otak menggunakan
         Convolutional Neural Network (CNN) dan EfficientNetB0
-        untuk analisis empat kategori citra.
+        untuk menganalisis empat kategori citra.
     </p>
 </div>
 """)
 
 
 # =========================================================
-# 3. KOMPATIBILITAS KERAS
+# 4. KOMPATIBILITAS MODEL KERAS
 # =========================================================
 
-class CompatibleGlorotUniform(
-    tf.keras.initializers.GlorotUniform
-):
+class CompatibleGlorotUniform(tf.keras.initializers.GlorotUniform):
     """
     Kompatibilitas konfigurasi GlorotUniform
-    untuk model yang disimpan dengan parameter
-    input_axes dan output_axes.
+    untuk model yang disimpan dengan parameter tambahan.
     """
 
     def __init__(
@@ -492,33 +423,28 @@ class CompatibleGlorotUniform(
         **kwargs
     ):
         super().__init__(seed=seed)
-
         self.input_axes = input_axes
         self.output_axes = output_axes
 
     def get_config(self):
-        return {
-            "seed": self.seed
-        }
+        return {"seed": self.seed}
 
 
 CUSTOM_OBJECTS = {
     "GlorotUniform": CompatibleGlorotUniform,
-    "keras.initializers>GlorotUniform":
-        CompatibleGlorotUniform,
+    "keras.initializers>GlorotUniform": CompatibleGlorotUniform,
     "keras.src.initializers.random_initializers>GlorotUniform":
         CompatibleGlorotUniform
 }
 
 
 # =========================================================
-# 4. FUNGSI MEMUAT MODEL
+# 5. MEMUAT MODEL
 # =========================================================
 
 @st.cache_resource(show_spinner=False)
 def load_models():
 
-    # Memuat CNN
     cnn_model = tf.keras.models.load_model(
         str(MODEL_CNN_PATH),
         custom_objects=CUSTOM_OBJECTS,
@@ -526,7 +452,6 @@ def load_models():
         safe_mode=True
     )
 
-    # Memuat EfficientNetB0
     efficientnet_model = tf.keras.models.load_model(
         str(MODEL_EFFICIENTNET_PATH),
         compile=False,
@@ -536,59 +461,47 @@ def load_models():
     return cnn_model, efficientnet_model
 
 
-# =========================================================
-# 5. VALIDASI DAN PEMUATAN MODEL
-# =========================================================
-
 section_heading("settings", "Model System Status")
 
-missing_files = []
+missing_models = []
 
 if not MODEL_CNN_PATH.is_file():
-    missing_files.append(MODEL_CNN_PATH.name)
+    missing_models.append(MODEL_CNN_PATH.name)
 
 if not MODEL_EFFICIENTNET_PATH.is_file():
-    missing_files.append(MODEL_EFFICIENTNET_PATH.name)
+    missing_models.append(MODEL_EFFICIENTNET_PATH.name)
 
-if missing_files:
+if missing_models:
+    st.error("File model tidak ditemukan.")
 
-    st.error("File model belum ditemukan!")
-
-    for filename in missing_files:
+    for filename in missing_models:
         st.write(f"- {filename}")
 
     st.info(
         "Letakkan kedua file model dalam folder yang sama "
         "dengan app.py."
     )
-
     st.stop()
 
 
 try:
-
-    with st.spinner("Memuat CNN dan EfficientNetB0..."):
-
+    with st.spinner("Memuat model CNN dan EfficientNetB0..."):
         cnn_model, efficientnet_model = load_models()
 
     render_html(
-        f'<div class="status-ok">{svg_icon("check", 16, "#125B4D")}'
-        f'<span>Kedua model berhasil dimuat!</span></div>'
+        f'<div class="hero-badge" style="background:#E8F5F1;'
+        f'color:#125B4D;border-color:#B5DFD4;">'
+        f'{svg_icon("check", 15, "#125B4D")}'
+        f'<span>Kedua model berhasil dimuat</span></div>'
     )
 
-except Exception as e:
-
+except Exception as error:
     st.error("Gagal memuat model AI.")
-
-    st.markdown("**Informasi error:**")
-
-    st.exception(e)
-
-    st.warning("""
-    Periksa kompatibilitas konfigurasi model dengan
-    versi TensorFlow dan Keras yang terpasang.
-    """)
-
+    st.exception(error)
+    st.warning(
+        "Periksa file model serta kompatibilitas versi "
+        "TensorFlow dan Keras."
+    )
     st.stop()
 
 
@@ -601,31 +514,36 @@ section_heading("layers", "Model Architecture")
 architecture_col1, architecture_col2 = st.columns(2)
 
 with architecture_col1:
-
-    render_html(
-        f'<div class="arch-card">'
-        f'<div class="arch-title">CNN</div>'
-        f'<div class="arch-row"><span class="arch-key">Input</span>'
-        f'<span class="arch-val">{cnn_model.input_shape}</span></div>'
-        f'<div class="arch-row"><span class="arch-key">Output</span>'
-        f'<span class="arch-val">{cnn_model.output_shape}</span></div>'
-        f'</div>'
-    )
+    render_html(f"""
+    <div class="arch-card">
+        <div class="arch-title">Convolutional Neural Network</div>
+        <div class="arch-row">
+            <span class="arch-key">Input</span>
+            <span class="arch-val">{cnn_model.input_shape}</span>
+        </div>
+        <div class="arch-row">
+            <span class="arch-key">Output</span>
+            <span class="arch-val">{cnn_model.output_shape}</span>
+        </div>
+    </div>
+    """)
 
 with architecture_col2:
+    render_html(f"""
+    <div class="arch-card">
+        <div class="arch-title">EfficientNetB0</div>
+        <div class="arch-row">
+            <span class="arch-key">Input</span>
+            <span class="arch-val">{efficientnet_model.input_shape}</span>
+        </div>
+        <div class="arch-row">
+            <span class="arch-key">Output</span>
+            <span class="arch-val">{efficientnet_model.output_shape}</span>
+        </div>
+    </div>
+    """)
 
-    render_html(
-        f'<div class="arch-card">'
-        f'<div class="arch-title">EfficientNetB0</div>'
-        f'<div class="arch-row"><span class="arch-key">Input</span>'
-        f'<span class="arch-val">{efficientnet_model.input_shape}</span></div>'
-        f'<div class="arch-row"><span class="arch-key">Output</span>'
-        f'<span class="arch-val">{efficientnet_model.output_shape}</span></div>'
-        f'</div>'
-    )
 
-
-# Pastikan input dan output model sesuai
 for model_name, model in [
     ("CNN", cnn_model),
     ("EfficientNetB0", efficientnet_model)
@@ -640,78 +558,75 @@ for model_name, model in [
 
     if model.output_shape[-1] != len(CLASS_NAMES):
         st.error(
-            f"Output {model_name} tidak sesuai dengan "
-            "jumlah empat kelas."
+            f"Jumlah output {model_name} tidak sesuai "
+            "dengan empat kelas."
         )
         st.stop()
 
 
+# =========================================================
+# 7. PERBANDINGAN KINERJA MODEL
+# =========================================================
+
 st.divider()
-
-
-# =========================================================
-# 7. INFORMASI PERBANDINGAN KINERJA
-# =========================================================
 
 section_heading("chart", "Model Performance")
 
 col1, col2 = st.columns(2)
 
 with col1:
-
     render_html(
-        f'<div class="model-heading">{svg_icon("brain", 19, "#1686A2")}'
+        f'<div class="model-heading">'
+        f'{svg_icon("brain", 19, "#1686A2")}'
         f'<span>CNN</span></div>'
     )
 
     st.metric(
-        label="Accuracy Pengujian",
-        value=f"{CNN_ACCURACY:.2f}%"
+        "Accuracy Pengujian",
+        f"{CNN_ACCURACY:.2f}%"
     )
 
     st.progress(CNN_ACCURACY / 100)
-
     st.caption("Model utama berdasarkan hasil penelitian.")
 
 with col2:
-
     render_html(
-        f'<div class="model-heading">{svg_icon("activity", 19, "#1686A2")}'
+        f'<div class="model-heading">'
+        f'{svg_icon("activity", 19, "#1686A2")}'
         f'<span>EfficientNetB0</span></div>'
     )
 
     st.metric(
-        label="Accuracy Pengujian",
-        value=f"{EFFICIENTNET_ACCURACY:.2f}%"
+        "Accuracy Pengujian",
+        f"{EFFICIENTNET_ACCURACY:.2f}%"
     )
 
     st.progress(EFFICIENTNET_ACCURACY / 100)
-
     st.caption("Model pembanding berdasarkan hasil penelitian.")
 
 
 st.info(
-    f"Selisih accuracy pengujian: "
+    "Selisih accuracy pengujian: "
     f"{CNN_ACCURACY - EFFICIENTNET_ACCURACY:.2f} "
     "poin persentase."
 )
 
 st.caption(
-    "Angka accuracy merupakan hasil pengujian penelitian, "
+    "Angka accuracy merupakan hasil evaluasi penelitian, "
     "bukan hasil prediksi satu gambar yang diunggah."
 )
 
+
+# =========================================================
+# 8. PILIH MODEL
+# =========================================================
+
 st.divider()
-
-
-# =========================================================
-# 8. PILIH MODEL KLASIFIKASI
-# =========================================================
 
 section_heading("settings", "Classification Settings")
 
 selected_model = st.selectbox(
-    "Select classification model:",
+    "Pilih model klasifikasi:",
     [
         "CNN (Primary Model)",
         "EfficientNetB0 (Comparison Model)"
@@ -719,20 +634,16 @@ selected_model = st.selectbox(
 )
 
 if selected_model == "CNN (Primary Model)":
-
     active_model = cnn_model
-
-    st.success("CNN model is active.")
+    st.success("CNN aktif sebagai model klasifikasi.")
 
 else:
-
     active_model = efficientnet_model
-
-    st.info("EfficientNetB0 model is active.")
+    st.info("EfficientNetB0 aktif sebagai model klasifikasi.")
 
 
 # =========================================================
-# 9. UPLOAD CITRA MRI
+# 9. UNGGAH CITRA
 # =========================================================
 
 st.divider()
@@ -742,43 +653,80 @@ section_heading("upload", "MRI Image Upload")
 uploaded_file = st.file_uploader(
     "Pilih gambar MRI otak untuk diklasifikasikan:",
     type=["jpg", "jpeg", "png"],
-    help="Gunakan citra MRI otak dengan format JPG, JPEG, atau PNG."
+    max_upload_size=MAX_UPLOAD_MB,
+    help=(
+        f"Format JPG, JPEG, atau PNG. "
+        f"Ukuran maksimum {MAX_UPLOAD_MB} MB."
+    )
+)
+
+st.caption(
+    "Pemeriksaan format dan kualitas teknis tidak dapat "
+    "memastikan bahwa gambar merupakan MRI otak."
 )
 
 
 # =========================================================
-# 10. PREPROCESSING CITRA
+# 10. VALIDASI CITRA
+# =========================================================
+
+def validate_image_file(image):
+    """
+    Pemeriksaan teknis dasar terhadap berkas gambar.
+    Fungsi ini bukan detektor MRI otak.
+    """
+
+    width, height = image.size
+
+    if width < MIN_IMAGE_SIDE or height < MIN_IMAGE_SIDE:
+        raise ValueError(
+            "Resolusi gambar terlalu rendah. "
+            f"Lebar dan tinggi minimal {MIN_IMAGE_SIDE} piksel."
+        )
+
+    if width * height > MAX_IMAGE_PIXELS:
+        raise ValueError(
+            "Resolusi gambar terlalu besar. "
+            "Gunakan gambar maksimal 25 megapiksel."
+        )
+
+    if width <= 0 or height <= 0:
+        raise ValueError("Dimensi gambar tidak valid.")
+
+    return True
+
+
+# =========================================================
+# 11. PREPROCESSING CITRA
 # =========================================================
 
 def preprocess_image(image):
 
-    # Mengatur orientasi gambar
+    # Memperbaiki orientasi berdasarkan metadata EXIF.
     image = ImageOps.exif_transpose(image)
 
-    # Mengubah gambar menjadi RGB
+    # Mengubah gambar menjadi RGB.
     image = image.convert("RGB")
 
-    # Mengubah ukuran gambar
+    # Mengubah ukuran sesuai input model.
     image = image.resize(
         (IMG_SIZE, IMG_SIZE),
         Image.Resampling.BILINEAR
     )
 
-    # Mengubah gambar menjadi array
+    # Mengubah gambar menjadi array float32.
     image_array = np.asarray(
         image,
         dtype=np.float32
     )
 
-    # Input piksel 0-255.
-    # CNN memiliki Rescaling internal sesuai konfigurasi
-    # yang terlihat pada model.
+    # Mempertahankan rentang piksel 0-255.
+    # CNN memiliki Rescaling internal pada model.
+    # EfficientNetB0 menggunakan preprocessing internal
+    # sesuai konfigurasi model yang digunakan pada notebook.
     #
-    # EfficientNetB0 standar TensorFlow juga memiliki
-    # preprocessing Rescaling internal.
-    #
-    # Pastikan kedua model memang dilatih dengan
-    # konfigurasi preprocessing tersebut.
+    # Jangan membagi array dengan 255 di sini tanpa
+    # memeriksa kembali konfigurasi model yang dilatih.
 
     image_array = np.expand_dims(
         image_array,
@@ -789,7 +737,7 @@ def preprocess_image(image):
 
 
 # =========================================================
-# 11. FUNGSI PREDIKSI
+# 12. PREDIKSI MODEL
 # =========================================================
 
 def predict_image(model, image_array):
@@ -805,88 +753,183 @@ def predict_image(model, image_array):
     )
 
     if prediction.shape != (len(CLASS_NAMES),):
-
         raise ValueError(
             "Jumlah output prediksi tidak sesuai "
             "dengan empat kelas."
         )
 
     if not np.all(np.isfinite(prediction)):
-
         raise ValueError(
-            "Prediksi menghasilkan nilai tidak valid."
+            "Model menghasilkan nilai prediksi tidak valid."
         )
 
-    # Jika output model berupa logits,
-    # ubah menjadi probabilitas dengan softmax.
-    # Jika sudah berupa probabilitas softmax,
-    # pertahankan hasil aslinya.
+    # Memastikan keluaran berupa probabilitas.
+    # Model dengan aktivasi softmax akan dipertahankan.
+    # Jika keluaran berupa logits, terapkan softmax.
 
     if (
         np.any(prediction < 0)
         or np.any(prediction > 1)
-        or not np.isclose(np.sum(prediction), 1.0, atol=1e-3)
+        or not np.isclose(
+            np.sum(prediction),
+            1.0,
+            atol=1e-3
+        )
     ):
 
-        exp_values = np.exp(
-            prediction - np.max(prediction)
-        )
+        shifted = prediction - np.max(prediction)
+        exp_values = np.exp(shifted)
 
-        prediction = exp_values / np.sum(exp_values)
+        prediction = (
+            exp_values / np.sum(exp_values)
+        )
 
     return prediction
 
 
 # =========================================================
-# 12. PROSES KLASIFIKASI
+# 13. PENYARINGAN HASIL PREDIKSI
+# =========================================================
+
+def assess_prediction(probabilities):
+
+    sorted_probabilities = np.sort(probabilities)[::-1]
+
+    confidence = float(sorted_probabilities[0])
+
+    margin = float(
+        sorted_probabilities[0] -
+        sorted_probabilities[1]
+    )
+
+    accepted = (
+        confidence >= MIN_CONFIDENCE
+        and margin >= MIN_PROBABILITY_MARGIN
+    )
+
+    return accepted, confidence, margin
+
+
+# =========================================================
+# 14. PROSES KLASIFIKASI
 # =========================================================
 
 if uploaded_file is not None:
 
     try:
 
-        # Membaca gambar
-        image = Image.open(
-            uploaded_file
-        )
+        # Membaca berkas gambar.
+        uploaded_file.seek(0)
 
-        image = ImageOps.exif_transpose(
-            image
-        ).convert("RGB")
+        image = Image.open(uploaded_file)
 
-        # Preprocessing
-        processed_image = preprocess_image(
-            image
-        )
+        # Memperbaiki orientasi dan memuat data gambar.
+        image = ImageOps.exif_transpose(image)
+        image.load()
 
-        # Prediksi
-        with st.spinner("Model sedang menganalisis citra MRI..."):
+        # Pemeriksaan teknis.
+        validate_image_file(image)
+
+        # Mengubah gambar menjadi RGB.
+        image = image.convert("RGB")
+
+        # Preprocessing.
+        processed_image = preprocess_image(image)
+
+        # Menjalankan prediksi.
+        with st.spinner(
+            "Model sedang menganalisis citra..."
+        ):
 
             probabilities = predict_image(
                 active_model,
                 processed_image
             )
 
-        # Hasil prediksi
+        # Menghitung hasil penyaringan.
+        accepted, confidence, probability_margin = (
+            assess_prediction(probabilities)
+        )
+
         predicted_index = int(
             np.argmax(probabilities)
         )
 
-        predicted_class = CLASS_NAMES[
-            predicted_index
-        ]
+        predicted_class = CLASS_NAMES[predicted_index]
 
-        confidence = float(
-            probabilities[predicted_index] * 100
-        )
+        confidence_percent = confidence * 100
+        margin_percent = probability_margin * 100
 
         # =================================================
-        # 13. TAMPILAN GAMBAR DAN HASIL
+        # 15. HASIL YANG TIDAK MEMENUHI AMBANG
+        # =================================================
+
+        if not accepted:
+
+            st.divider()
+
+            section_heading(
+                "activity",
+                "Prediction Screening"
+            )
+
+            st.warning(
+                "Prediksi belum memenuhi ambang penyaringan. "
+                "Sistem tidak menampilkan hasil ini sebagai "
+                "klasifikasi yang diterima."
+            )
+
+            result_col1, result_col2 = st.columns(2)
+
+            with result_col1:
+                st.metric(
+                    "Probabilitas tertinggi",
+                    f"{confidence_percent:.2f}%"
+                )
+
+            with result_col2:
+                st.metric(
+                    "Selisih dua kelas teratas",
+                    f"{margin_percent:.2f}%"
+                )
+
+            st.caption(
+                f"Ambang probabilitas minimum: "
+                f"{MIN_CONFIDENCE * 100:.0f}%."
+            )
+
+            st.caption(
+                f"Ambang selisih probabilitas minimum: "
+                f"{MIN_PROBABILITY_MARGIN * 100:.0f}%."
+            )
+
+            st.info(
+                "Silakan periksa kembali gambar yang diunggah. "
+                "Gunakan citra MRI otak yang jelas dan sesuai "
+                "dengan format penelitian."
+            )
+
+            st.warning(
+                "Penyaringan ini tidak dapat memastikan bahwa "
+                "gambar merupakan MRI otak. Gambar non-MRI masih "
+                "dapat lolos jika model memberikan probabilitas "
+                "yang tinggi. Deteksi MRI/non-MRI memerlukan "
+                "model tambahan yang dilatih dan diuji secara terpisah."
+            )
+
+            st.stop()
+
+
+        # =================================================
+        # 16. HASIL KLASIFIKASI YANG LOLOS PENYARINGAN
         # =================================================
 
         st.divider()
 
-        section_heading("activity", "Classification Results")
+        section_heading(
+            "activity",
+            "Classification Results"
+        )
 
         col_image, col_result = st.columns(
             [1, 1],
@@ -895,125 +938,180 @@ if uploaded_file is not None:
 
         with col_image:
 
-            st.markdown("**Citra MRI yang diunggah**")
+            st.markdown("**Citra yang diunggah**")
 
             st.image(
                 image,
-                caption="Citra MRI Otak",
+                caption="Citra yang diproses oleh model",
                 use_container_width=True
             )
 
             st.caption(
-                f"Resolusi gambar: "
+                f"Resolusi asli: "
                 f"{image.width} × {image.height} piksel"
+            )
+
+            st.caption(
+                f"Resolusi input model: "
+                f"{IMG_SIZE} × {IMG_SIZE} piksel"
             )
 
         with col_result:
 
             st.markdown("**Hasil prediksi model**")
 
-            render_html(
-                f'<div class="result-panel">'
-                f'<p class="result-kicker">Hasil Prediksi</p>'
-                f'<h2 class="result-value">{predicted_class.upper()}</h2>'
-                f'<p style="margin:0;color:var(--text);font-size:13.5px;">'
-                f'Model: <strong>{selected_model}</strong></p>'
-                f'</div>'
-            )
+            render_html(f"""
+            <div class="result-panel">
+                <p class="result-kicker">Predicted Class</p>
+                <h2 class="result-value">
+                    {predicted_class.upper()}
+                </h2>
+                <p style="margin:0;color:#1F3347;font-size:13.5px;">
+                    Model: <strong>{selected_model}</strong>
+                </p>
+            </div>
+            """)
 
             st.metric(
-                label="Probabilitas Kelas Terpilih",
-                value=f"{confidence:.2f}%"
+                "Probabilitas kelas terpilih",
+                f"{confidence_percent:.2f}%"
             )
 
+            st.caption(
+                "Probabilitas merupakan keluaran model, "
+                "bukan ukuran kepastian diagnosis."
+            )
+
+
         # =================================================
-        # 14. PROBABILITAS SETIAP KELAS
+        # 17. DISTRIBUSI PROBABILITAS
         # =================================================
 
         st.divider()
 
-        section_heading("chart", "Class Probability Distribution")
+        section_heading(
+            "chart",
+            "Class Probability Distribution"
+        )
 
-        prob_col1, prob_col2 = st.columns(2, gap="medium")
+        prob_col1, prob_col2 = st.columns(2)
 
         for index, class_name in enumerate(CLASS_NAMES):
 
             probability = float(
                 probabilities[index] * 100
             )
-            target_col = prob_col1 if index < 2 else prob_col2
+
+            target_col = (
+                prob_col1 if index < 2 else prob_col2
+            )
 
             with target_col:
 
-                render_html(
-                    f'<div class="prob-card">'
-                    f'<div class="prob-header">'
-                    f'<span class="prob-label">{class_name.upper()}</span>'
-                    f'<span class="prob-pct">{probability:.2f}%</span>'
-                    f'</div>'
-                    f'</div>'
-                )
+                render_html(f"""
+                <div class="prob-card">
+                    <div class="prob-header">
+                        <span class="prob-label">
+                            {class_name.upper()}
+                        </span>
+                        <span class="prob-pct">
+                            {probability:.2f}%
+                        </span>
+                    </div>
+                </div>
+                """)
 
                 st.progress(
                     float(
                         np.clip(
-                            probability / 100,
+                            probabilities[index],
                             0,
                             1
                         )
                     )
                 )
 
+
         # =================================================
-        # 15. RINGKASAN HASIL
+        # 18. RINGKASAN HASIL
         # =================================================
 
         st.divider()
 
-        section_heading("layers", "Classification Summary")
+        section_heading(
+            "layers",
+            "Classification Summary"
+        )
 
-        result_col1, result_col2, result_col3 = st.columns(3)
+        summary_col1, summary_col2, summary_col3 = (
+            st.columns(3)
+        )
 
-        with result_col1:
-
+        with summary_col1:
             st.metric(
                 "Model",
-                selected_model
+                "CNN" if "CNN" in selected_model
+                else "EfficientNetB0"
             )
 
-        with result_col2:
-
+        with summary_col2:
             st.metric(
                 "Prediksi",
                 predicted_class.upper()
             )
 
-        with result_col3:
-
+        with summary_col3:
             st.metric(
                 "Probabilitas",
-                f"{confidence:.2f}%"
+                f"{confidence_percent:.2f}%"
             )
 
-        # Peringatan medis
-        st.warning("""
-        **Perhatian:** Aplikasi ini merupakan prototipe
-        penelitian akademik. Hasil klasifikasi bukan
-        diagnosis medis dan tidak dapat menggantikan
-        pemeriksaan oleh dokter atau tenaga medis.
-        """)
 
-    except Exception as e:
+        # =================================================
+        # 19. PERINGATAN MEDIS
+        # =================================================
 
-        st.error(
-            "Terjadi kesalahan saat memproses citra MRI."
+        st.warning(
+            """
+            **Peringatan Medis**
+
+            Aplikasi ini merupakan prototipe penelitian akademik.
+            Hasil klasifikasi dan probabilitas model bukan diagnosis
+            medis, tidak membuktikan keberadaan tumor, serta tidak
+            dapat menggantikan pemeriksaan radiolog atau dokter.
+            """
         )
 
-        st.exception(e)
+
+    except UnidentifiedImageError:
+
+        st.error(
+            "Berkas tidak dapat dikenali sebagai gambar. "
+            "Unggah berkas JPG, JPEG, atau PNG yang valid."
+        )
+
+    except Image.DecompressionBombError:
+
+        st.error(
+            "Gambar memiliki ukuran piksel yang terlalu besar "
+            "dan tidak dapat diproses."
+        )
+
+    except ValueError as error:
+
+        st.error(str(error))
+
+    except Exception as error:
+
+        st.error(
+            "Terjadi kesalahan saat memproses gambar."
+        )
+
+        st.exception(error)
 
 
 # =========================================================
-# 16. FOOTER
+# 20. FOOTER
 # =========================================================
 
 st.divider()
@@ -1021,19 +1119,19 @@ st.divider()
 render_html("""
 <div class="footer">
     <h3>NEUROSCAN AI</h3>
-    <p>
+    <div>
         Brain Tumor MRI Classification System
-    </p>
-    <p>
-        Perbandingan Kinerja Convolutional Neural Network (CNN)
-        dan EfficientNetB0 dalam Klasifikasi Tumor Otak
-        Berdasarkan Citra Magnetic Resonance Imaging (MRI).
-    </p>
-    <p>
-        <b>Proyek Ujian Akhir Semester</b>
-    </p>
-    <p style="margin-bottom:0;">
+    </div>
+    <div>
+        CNN | EfficientNetB0 | Deep Learning
+    </div>
+    <br>
+    <div>
         Academic Research Prototype
-    </p>
+    </div>
+    <div>
+        This system is intended for educational and research
+        purposes only. It is not a medical diagnostic tool.
+    </div>
 </div>
 """)
