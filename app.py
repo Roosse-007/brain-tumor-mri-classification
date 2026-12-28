@@ -115,6 +115,7 @@ def section_heading(icon_name, title):
 
 
 render_html("""
+
 <style>
 @import url(
 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap'
@@ -283,17 +284,96 @@ h1, h2, h3, h4 {
     font-weight: 800 !important;
 }
 
+/* ==================================
+   FIX AREA UPLOAD MRI
+   ================================== */
+
+/* Container utama */
 [data-testid="stFileUploader"] {
-    background: white;
-    border: 1.5px dashed #8EC2D0;
-    border-radius: 14px;
-    padding: 16px;
+    background: #FFFFFF !important;
+    border: 1.5px dashed #8EC2D0 !important;
+    border-radius: 14px !important;
+    padding: 16px !important;
 }
 
-[data-testid="stFileUploaderDropzone"] {
-    background: #F8FBFD !important;
-    border-radius: 12px;
+/* Label upload */
+[data-testid="stFileUploader"] label,
+[data-testid="stFileUploader"] label p {
+    color: #1F3347 !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
 }
+
+/* Dropzone */
+[data-testid="stFileUploaderDropzone"] {
+    background: #FFFFFF !important;
+    border: 1px solid #C8D6E2 !important;
+    border-radius: 12px !important;
+    opacity: 1 !important;
+}
+
+/* Semua tulisan dalam dropzone */
+[data-testid="stFileUploaderDropzone"] span,
+[data-testid="stFileUploaderDropzone"] p,
+[data-testid="stFileUploaderDropzone"] small,
+[data-testid="stFileUploaderDropzone"] div {
+    color: #334155 !important;
+    opacity: 1 !important;
+}
+
+/* Instruksi upload */
+[data-testid="stFileUploaderDropzoneInstructions"],
+[data-testid="stFileUploaderDropzoneInstructions"] * {
+    color: #334155 !important;
+    opacity: 1 !important;
+    font-weight: 500 !important;
+}
+
+/* Tombol Browse files / Upload */
+[data-testid="stFileUploaderDropzone"] button {
+    background: #FFFFFF !important;
+    color: #167D9B !important;
+    border: 1.5px solid #167D9B !important;
+    border-radius: 9px !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
+    box-shadow: none !important;
+}
+
+/* Teks tombol */
+[data-testid="stFileUploaderDropzone"] button *,
+[data-testid="stFileUploaderDropzone"] button span {
+    color: #167D9B !important;
+    fill: #167D9B !important;
+    opacity: 1 !important;
+}
+
+/* Hover tombol */
+[data-testid="stFileUploaderDropzone"] button:hover {
+    background: #EAF6F9 !important;
+    color: #0E2034 !important;
+    border-color: #0E2034 !important;
+}
+
+/* Ikon tombol */
+[data-testid="stFileUploaderDropzone"] button svg {
+    fill: #167D9B !important;
+    color: #167D9B !important;
+}
+
+/* Tombol ketika file sudah dipilih */
+[data-testid="stFileUploader"] button {
+    color: #167D9B !important;
+}
+
+/* Nama file */
+[data-testid="stFileUploader"] [data-testid="stFileUploaderFileName"] {
+    color: #1F3347 !important;
+}
+
+/* ==================================
+   AKHIR FIX UPLOAD MRI
+   ================================== */
 
 .stButton > button {
     background: var(--blue);
@@ -370,56 +450,18 @@ h1, h2, h3, h4 {
     .block-container {
         padding: 1rem 1rem 2rem;
     }
+
     .hero {
         padding: 25px 22px;
     }
+
     .hero h1 {
         font-size: 28px;
     }
+
     .section-heading {
         font-size: 18px;
     }
-
-/* Judul dan label upload */
-[data-testid="stFileUploader"] label,
-[data-testid="stFileUploader"] label p {
-    color: #1F2937 !important;
-    font-weight: 600 !important;
-}
-
-/* Area kolom upload: putih */
-[data-testid="stFileUploader"] section {
-    background-color: #FFFFFF !important;
-    border: 1.5px dashed #94A3B8 !important;
-    border-radius: 12px !important;
-}
-
-/* Teks di dalam area upload */
-[data-testid="stFileUploader"] section,
-[data-testid="stFileUploader"] section span,
-[data-testid="stFileUploader"] section small,
-[data-testid="stFileUploader"] section div {
-    color: #1F2937 !important;
-}
-
-/* Tombol Browse files */
-[data-testid="stFileUploader"] button {
-    background-color: #FFFFFF !important;
-    color: #1D4ED8 !important;
-    border: 1px solid #1D4ED8 !important;
-    font-weight: 600 !important;
-}
-
-/* Efek saat kursor diarahkan ke tombol */
-[data-testid="stFileUploader"] button:hover {
-    background-color: #EFF6FF !important;
-    color: #1E40AF !important;
-}
-
-/* Instruksi dan keterangan upload */
-[data-testid="stFileUploader"] small {
-    color: #475569 !important;
-}
 }
 </style>
 """)
