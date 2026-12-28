@@ -379,6 +379,47 @@ h1, h2, h3, h4 {
     .section-heading {
         font-size: 18px;
     }
+
+/* Judul dan label upload */
+[data-testid="stFileUploader"] label,
+[data-testid="stFileUploader"] label p {
+    color: #1F2937 !important;
+    font-weight: 600 !important;
+}
+
+/* Area kolom upload: putih */
+[data-testid="stFileUploader"] section {
+    background-color: #FFFFFF !important;
+    border: 1.5px dashed #94A3B8 !important;
+    border-radius: 12px !important;
+}
+
+/* Teks di dalam area upload */
+[data-testid="stFileUploader"] section,
+[data-testid="stFileUploader"] section span,
+[data-testid="stFileUploader"] section small,
+[data-testid="stFileUploader"] section div {
+    color: #1F2937 !important;
+}
+
+/* Tombol Browse files */
+[data-testid="stFileUploader"] button {
+    background-color: #FFFFFF !important;
+    color: #1D4ED8 !important;
+    border: 1px solid #1D4ED8 !important;
+    font-weight: 600 !important;
+}
+
+/* Efek saat kursor diarahkan ke tombol */
+[data-testid="stFileUploader"] button:hover {
+    background-color: #EFF6FF !important;
+    color: #1E40AF !important;
+}
+
+/* Instruksi dan keterangan upload */
+[data-testid="stFileUploader"] small {
+    color: #475569 !important;
+}
 }
 </style>
 """)
