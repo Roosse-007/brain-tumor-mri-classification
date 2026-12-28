@@ -12,7 +12,7 @@ from pathlib import Path
 # =========================================================
 
 st.set_page_config(
-    page_title="NEUROSCAN AI",
+    page_title="YOMANS",
     page_icon=None,
     layout="wide",
     initial_sidebar_state="expanded"
@@ -477,7 +477,7 @@ render_html(f"""
         {svg_icon("activity", 14, "#B2F0F5")}
         <span>AI IMAGE CLASSIFICATION SYSTEM</span>
     </div>
-    <h1>NEUROSCAN AI</h1>
+    <h1>YOMANS</h1>
     <p>
         Brain Tumor MRI Classification System.
         Sistem klasifikasi citra MRI otak menggunakan
@@ -1201,7 +1201,7 @@ st.divider()
 
 render_html("""
 <div class="footer">
-    <h3>NEUROSCAN AI</h3>
+    <h3>YOMANS</h3>
     <div>
         Brain Tumor MRI Classification System
     </div>
