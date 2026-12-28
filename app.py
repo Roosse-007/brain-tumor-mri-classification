@@ -462,6 +462,31 @@ h1, h2, h3, h4 {
     .section-heading {
         font-size: 18px;
     }
+
+    .hero {
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-shaka {
+    position: absolute;
+    right: 7%;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 100px;
+    opacity: 0.9;
+    filter: drop-shadow(0 8px 15px rgba(0,0,0,0.15));
+    pointer-events: none;
+}
+
+@media (max-width: 768px) {
+    .hero-shaka {
+        font-size: 48px;
+        right: 5%;
+        top: 18%;
+        opacity: 0.35;
+    }
+}
 }
 </style>
 """)
@@ -474,16 +499,20 @@ h1, h2, h3, h4 {
 render_html(f"""
 <div class="hero">
     <div class="hero-badge">
-        <span style="font-size: 17px;">🤙</span>
+        {svg_icon("activity", 14, "#B2F0F5")}
         <span>AI IMAGE CLASSIFICATION SYSTEM</span>
     </div>
+
     <h1>YOMANS - Your Medical AI Neuro Scan</h1>
+
     <p>
         Brain Tumor MRI Classification System.
         Sistem klasifikasi citra MRI otak menggunakan
         Convolutional Neural Network (CNN) dan EfficientNetB0
         untuk menganalisis empat kategori citra.
     </p>
+
+    <div class="hero-shaka">🤙</div>
 </div>
 """)
 
