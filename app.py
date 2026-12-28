@@ -12,7 +12,7 @@ from pathlib import Path
 # =========================================================
 
 st.set_page_config(
-    page_title="YOMANS",
+    page_title="YOMANS - Your Medical AI Neuro Scan",
     page_icon=None,
     layout="wide",
     initial_sidebar_state="expanded"
