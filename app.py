@@ -13,7 +13,7 @@ from pathlib import Path
 
 st.set_page_config(
     page_title="YOMANS - Your Medical AI Neuro Scan",
-    page_icon="🤙",
+    page_icon=None,
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -474,7 +474,7 @@ h1, h2, h3, h4 {
 render_html(f"""
 <div class="hero">
     <div class="hero-badge">
-        {svg_icon("activity", 14, "#B2F0F5")}
+        <span style="font-size: 17px;">🤙</span>
         <span>AI IMAGE CLASSIFICATION SYSTEM</span>
     </div>
     <h1>YOMANS - Your Medical AI Neuro Scan</h1>
