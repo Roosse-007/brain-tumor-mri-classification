@@ -131,7 +131,6 @@ render_html("""
     --border: #DCE5EE;
 }
 
-/* GLOBAL */
 html, body, [class*="css"] {
     font-family: 'Inter', sans-serif;
 }
@@ -152,14 +151,12 @@ html, body, [class*="css"] {
     padding-bottom: 2.6rem;
 }
 
-/* TYPOGRAPHY */
 h1, h2, h3, h4 {
     font-family: 'Manrope', sans-serif !important;
     color: var(--navy) !important;
     font-weight: 700 !important;
 }
 
-/* SIDEBAR */
 [data-testid="stSidebar"] {
     background: linear-gradient(180deg,#0D1F33,#153854);
 }
@@ -168,59 +165,31 @@ h1, h2, h3, h4 {
     color: #E2EBF3;
 }
 
-/* =========================================================
-   HERO BANNER
-   ========================================================= */
-
 .hero {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(
-        120deg,
-        #0D1F33,
-        #153854 65%,
-        #156278
-    );
+    background: linear-gradient(120deg,#0D1F33,#153854 65%,#156278);
     padding: 35px;
     border-radius: 18px;
     margin-bottom: 25px;
     box-shadow: 0 12px 26px rgba(13,31,51,.11);
-    min-height: 230px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-/* HERO CONTENT */
-.hero-badge,
-.hero h1,
-.hero p {
-    position: relative;
-    z-index: 2;
 }
 
 .hero h1 {
     color: white !important;
-    font-family: 'Manrope', sans-serif !important;
     font-size: 34px;
     font-weight: 800 !important;
     margin-bottom: 8px;
-    max-width: 850px;
 }
 
 .hero p {
     color: #D2E2EC;
     font-size: 14px;
-    line-height: 1.8;
-    max-width: 780px;
-    margin-bottom: 0;
+    line-height: 1.7;
+    max-width: 720px;
 }
 
-/* BADGE */
 .hero-badge {
     display: inline-flex;
     align-items: center;
-    align-self: flex-start;
     gap: 8px;
     background: rgba(36,184,198,.15);
     border: 1px solid rgba(36,184,198,.35);
@@ -230,48 +199,21 @@ h1, h2, h3, h4 {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
-    margin-bottom: 20px;
+    margin-bottom: 13px;
 }
-
-/* SHAKA */
-.hero-shaka {
-    position: absolute;
-    z-index: 1;
-    right: 6%;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 108px;
-    line-height: 1;
-    opacity: 0.9;
-    filter: drop-shadow(
-        0 8px 15px rgba(0,0,0,.18)
-    );
-    pointer-events: none;
-    user-select: none;
-}
-
-/* =========================================================
-   SECTION HEADING
-   ========================================================= */
 
 .section-heading {
     display: flex;
     align-items: center;
     gap: 11px;
     color: #102A43;
-    font-family: 'Manrope', sans-serif;
+    font-family: 'Manrope',sans-serif;
     font-size: 21px;
     font-weight: 750;
     margin: 1.35rem 0 1rem;
 }
 
-/* =========================================================
-   CARDS
-   ========================================================= */
-
-.arch-card,
-.result-panel,
-.prob-card {
+.arch-card, .result-panel, .prob-card {
     background: white;
     border: 1px solid var(--border);
     border-radius: 14px;
@@ -284,7 +226,7 @@ h1, h2, h3, h4 {
 }
 
 .arch-title {
-    font-family: 'Manrope', sans-serif;
+    font-family: 'Manrope',sans-serif;
     font-weight: 700;
     font-size: 15px;
     color: var(--navy);
@@ -314,19 +256,17 @@ h1, h2, h3, h4 {
     font-family: monospace;
 }
 
-/* MODEL HEADING */
 .model-heading {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-family: 'Manrope', sans-serif;
+    font-family: 'Manrope',sans-serif;
     font-size: 18px;
     font-weight: 700;
     color: var(--navy);
     margin-bottom: 10px;
 }
 
-/* METRICS */
 [data-testid="stMetric"] {
     background: white;
     border: 1px solid var(--border);
@@ -340,14 +280,15 @@ h1, h2, h3, h4 {
 
 [data-testid="stMetricValue"] {
     color: var(--navy) !important;
-    font-family: 'Manrope', sans-serif !important;
+    font-family: 'Manrope',sans-serif !important;
     font-weight: 800 !important;
 }
 
-/* =========================================================
-   MRI UPLOAD - WHITE THEME
-   ========================================================= */
+/* ==================================
+   FIX AREA UPLOAD MRI
+   ================================== */
 
+/* Container utama */
 [data-testid="stFileUploader"] {
     background: #FFFFFF !important;
     border: 1.5px dashed #8EC2D0 !important;
@@ -355,6 +296,7 @@ h1, h2, h3, h4 {
     padding: 16px !important;
 }
 
+/* Label upload */
 [data-testid="stFileUploader"] label,
 [data-testid="stFileUploader"] label p {
     color: #1F3347 !important;
@@ -362,6 +304,7 @@ h1, h2, h3, h4 {
     opacity: 1 !important;
 }
 
+/* Dropzone */
 [data-testid="stFileUploaderDropzone"] {
     background: #FFFFFF !important;
     border: 1px solid #C8D6E2 !important;
@@ -369,6 +312,7 @@ h1, h2, h3, h4 {
     opacity: 1 !important;
 }
 
+/* Semua tulisan dalam dropzone */
 [data-testid="stFileUploaderDropzone"] span,
 [data-testid="stFileUploaderDropzone"] p,
 [data-testid="stFileUploaderDropzone"] small,
@@ -377,6 +321,7 @@ h1, h2, h3, h4 {
     opacity: 1 !important;
 }
 
+/* Instruksi upload */
 [data-testid="stFileUploaderDropzoneInstructions"],
 [data-testid="stFileUploaderDropzoneInstructions"] * {
     color: #334155 !important;
@@ -384,6 +329,7 @@ h1, h2, h3, h4 {
     font-weight: 500 !important;
 }
 
+/* Tombol Browse files / Upload */
 [data-testid="stFileUploaderDropzone"] button {
     background: #FFFFFF !important;
     color: #167D9B !important;
@@ -394,6 +340,7 @@ h1, h2, h3, h4 {
     box-shadow: none !important;
 }
 
+/* Teks tombol */
 [data-testid="stFileUploaderDropzone"] button *,
 [data-testid="stFileUploaderDropzone"] button span {
     color: #167D9B !important;
@@ -401,28 +348,32 @@ h1, h2, h3, h4 {
     opacity: 1 !important;
 }
 
+/* Hover tombol */
 [data-testid="stFileUploaderDropzone"] button:hover {
     background: #EAF6F9 !important;
     color: #0E2034 !important;
     border-color: #0E2034 !important;
 }
 
+/* Ikon tombol */
 [data-testid="stFileUploaderDropzone"] button svg {
     fill: #167D9B !important;
     color: #167D9B !important;
 }
 
+/* Tombol ketika file sudah dipilih */
 [data-testid="stFileUploader"] button {
     color: #167D9B !important;
 }
 
+/* Nama file */
 [data-testid="stFileUploader"] [data-testid="stFileUploaderFileName"] {
     color: #1F3347 !important;
 }
 
-/* =========================================================
-   BUTTONS
-   ========================================================= */
+/* ==================================
+   AKHIR FIX UPLOAD MRI
+   ================================== */
 
 .stButton > button {
     background: var(--blue);
@@ -430,17 +381,12 @@ h1, h2, h3, h4 {
     border: none;
     border-radius: 9px;
     font-weight: 600;
-    transition: all .2s ease;
 }
 
 .stButton > button:hover {
     background: var(--navy);
     color: white;
 }
-
-/* =========================================================
-   RESULT PANEL
-   ========================================================= */
 
 .result-panel {
     border-left: 4px solid var(--cyan);
@@ -457,12 +403,11 @@ h1, h2, h3, h4 {
 
 .result-value {
     color: var(--blue) !important;
-    font-family: 'Manrope', sans-serif !important;
+    font-family: 'Manrope',sans-serif !important;
     font-size: 29px !important;
     font-weight: 800 !important;
 }
 
-/* PROBABILITY */
 .prob-card {
     padding: 13px 16px;
     margin-bottom: 8px;
@@ -486,16 +431,8 @@ h1, h2, h3, h4 {
 }
 
 [data-testid="stProgressBar"] > div > div {
-    background: linear-gradient(
-        90deg,
-        var(--blue),
-        var(--cyan)
-    );
+    background: linear-gradient(90deg,var(--blue),var(--cyan));
 }
-
-/* =========================================================
-   FOOTER
-   ========================================================= */
 
 .footer {
     background: white;
@@ -509,98 +446,46 @@ h1, h2, h3, h4 {
     padding: 26px 24px;
 }
 
-/* =========================================================
-   RESPONSIVE DESIGN
-   ========================================================= */
-
-@media (max-width: 768px) {
-
+@media(max-width:768px) {
     .block-container {
         padding: 1rem 1rem 2rem;
     }
 
     .hero {
         padding: 25px 22px;
-        min-height: 230px;
     }
 
     .hero h1 {
-        font-size: 25px;
-        max-width: 85%;
-    }
-
-    .hero p {
-        font-size: 13px;
-        max-width: 90%;
-    }
-
-    .hero-shaka {
-        font-size: 55px;
-        right: 5%;
-        top: 17%;
-        transform: none;
-        opacity: 0.4;
+        font-size: 28px;
     }
 
     .section-heading {
         font-size: 18px;
     }
 }
-
-@media (max-width: 480px) {
-
-    .hero {
-        padding: 23px 18px;
-    }
-
-    .hero h1 {
-        font-size: 22px;
-        max-width: 100%;
-    }
-
-    .hero p {
-        font-size: 12px;
-        max-width: 100%;
-    }
-
-    .hero-shaka {
-        font-size: 42px;
-        top: 12px;
-        right: 12px;
-        opacity: 0.3;
-    }
-}
-
 </style>
-""", unsafe_allow_html=True)
+""")
 
 
 # =========================================================
-# 3. HEADER APLIKASI - YOMANS
+# 3. HEADER APLIKASI
 # =========================================================
 
 render_html(f"""
 <div class="hero">
-
     <div class="hero-badge">
-        {svg_icon("activity", 14, "#B2F0F5")}
+        <span style="font-size: 17px;">🤙</span>
         <span>AI IMAGE CLASSIFICATION SYSTEM</span>
     </div>
-
     <h1>YOMANS - Your Medical AI Neuro Scan</h1>
-
     <p>
         Brain Tumor MRI Classification System.
         Sistem klasifikasi citra MRI otak menggunakan
         Convolutional Neural Network (CNN) dan EfficientNetB0
         untuk menganalisis empat kategori citra.
     </p>
-
-    <div class="hero-shaka" aria-hidden="true">🤙</div>
-
 </div>
 """)
-
 
 
 # =========================================================
