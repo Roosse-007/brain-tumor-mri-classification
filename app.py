@@ -477,7 +477,7 @@ render_html(f"""
         {svg_icon("activity", 14, "#B2F0F5")}
         <span>AI IMAGE CLASSIFICATION SYSTEM</span>
     </div>
-    <h1>YOMANS</h1>
+    <h1>YOMANS - Your Medical AI Neuro Scan</h1>
     <p>
         Brain Tumor MRI Classification System.
         Sistem klasifikasi citra MRI otak menggunakan
